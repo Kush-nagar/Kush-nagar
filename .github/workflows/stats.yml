@@ -1,0 +1,27 @@
+name: Redraw stats
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+      - run: python scripts/stats.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # The pictures live on their own branch with a single commit, so the history stays small.
+      - run: |
+          mkdir /tmp/out && cp assets/stats-city.gif assets/stats-code.png assets/stats.json /tmp/out/
+          cd /tmp/out && git init -q -b output && git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Redraw stats"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
